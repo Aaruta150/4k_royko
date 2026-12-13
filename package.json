@@ -1,0 +1,48 @@
+{
+  "name": "taskflow-backend",
+  "version": "2.0.0",
+  "private": true,
+  "description": "TaskFlow project and task management REST API",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --env-file=.env --watch src/server.js",
+    "start": "node --env-file=.env src/server.js",
+    "test": "node --env-file=.env.test --test tests/*.test.js",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:deploy": "prisma migrate deploy",
+    "prisma:studio": "prisma studio",
+    "seed": "node --env-file=.env prisma/seed.js",
+    "prisma:migrate:test": "node --env-file=.env.test ./node_modules/prisma/build/index.js migrate deploy"
+  },
+  "dependencies": {
+    "@otplib/v12-adapter": "^13.6.0",
+    "@prisma/adapter-pg": "^7.10.0",
+    "@prisma/client": "^7.10.0",
+    "argon2": "^0.44.0",
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "google-auth-library": "^10.5.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.0.2",
+    "nodemailer": "^10.6.6",
+    "otplib": "^13.6.0",
+    "pg": "^8.16.3",
+    "qrcode": "^1.5.4",
+    "swagger-jsdoc": "^6.3.0",
+    "swagger-ui-express": "^5.0.1",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "prisma": "^7.10.0",
+    "supertest": "^7.1.4"
+  },
+  "overrides": {
+    "effect": "3.22.1"
+  }
+}

@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.test
+uploads/*
+!uploads/.gitkeep
+src/generated/
+coverage/
+.DS_Store
+npm-debug.log*
