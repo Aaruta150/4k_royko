@@ -38,42 +38,65 @@ enum TaskPriority {
   URGENT
 }
 
+enum NotificationType {
+  PROJECT_UPDATED
+  MEMBER_ADDED
+  MEMBER_REMOVED
+  TASK_CREATED
+  TASK_ASSIGNED
+  TASK_UPDATED
+  COMMENT_ADDED
+  ATTACHMENT_UPLOADED
+}
+
+enum NotificationPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
 model User {
-  id              Int             @id @default(autoincrement())
-  name            String          @db.VarChar(100)
-  email           String          @unique @db.VarChar(255)
-  password        String
-  role            UserRole        @default(USER)
-  twoFactorSecret String?
-  twoFactorEnabled Boolean        @default(false)
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
-  createdProjects Project[]       @relation("ProjectCreator")
-  memberships     ProjectMember[]
-  createdTasks    Task[]          @relation("TaskCreator")
-  assignedTasks   Task[]          @relation("TaskAssignee")
-  comments        Comment[]
-  attachments     Attachment[]
-  activityLogs    ActivityLog[]
-  refreshTokens   RefreshToken[]
-  passwordResets  PasswordResetToken[]
-  oauthAccounts   OAuthAccount[]
-  rolePermissions RolePermission[]
-  securityLogs    SecurityLog[]
+  id               Int                  @id @default(autoincrement())
+  name             String               @db.VarChar(100)
+  email            String               @unique @db.VarChar(255)
+  password         String
+  role             UserRole             @default(USER)
+  twoFactorSecret  String?
+  twoFactorEnabled Boolean              @default(false)
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  createdProjects  Project[]            @relation("ProjectCreator")
+  memberships      ProjectMember[]
+  createdTasks     Task[]               @relation("TaskCreator")
+  assignedTasks    Task[]               @relation("TaskAssignee")
+  comments         Comment[]
+  attachments      Attachment[]
+  activityLogs     ActivityLog[]
+  refreshTokens    RefreshToken[]
+  passwordResets   PasswordResetToken[]
+  oauthAccounts    OAuthAccount[]
+  rolePermissions  RolePermission[]
+  securityLogs     SecurityLog[]
+  notifications    Notification[]
 }
 
 model Project {
-  id           Int             @id @default(autoincrement())
-  name         String          @db.VarChar(120)
-  description  String?
-  status       ProjectStatus   @default(ACTIVE)
-  createdById  Int
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
-  createdBy    User            @relation("ProjectCreator", fields: [createdById], references: [id], onDelete: Restrict)
-  members      ProjectMember[]
+  id            Int             @id @default(autoincrement())
+  name          String          @db.VarChar(120)
+  description   String?
+  status        ProjectStatus   @default(ACTIVE)
+  createdById   Int
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  createdBy     User            @relation("ProjectCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  members       ProjectMember[]
   tasks         Task[]
-  activityLogs ActivityLog[]
+  activityLogs  ActivityLog[]
+  notifications Notification[]
+
+  @@index([updatedAt])
+  @@index([status, updatedAt])
 }
 
 model ProjectMember {
@@ -90,27 +113,30 @@ model ProjectMember {
 }
 
 model Task {
-  id          Int          @id @default(autoincrement())
-  title       String       @db.VarChar(160)
-  description String?
-  status      TaskStatus   @default(TODO)
-  priority    TaskPriority @default(MEDIUM)
-  dueDate     DateTime?
-  projectId   Int
-  createdById Int
-  assigneeId  Int?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
-  project     Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  createdBy   User         @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
-  assignee    User?        @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
-  comments    Comment[]
-  attachments Attachment[]
+  id           Int           @id @default(autoincrement())
+  title        String        @db.VarChar(160)
+  description  String?
+  status       TaskStatus    @default(TODO)
+  priority     TaskPriority  @default(MEDIUM)
+  dueDate      DateTime?
+  projectId    Int
+  createdById  Int
+  assigneeId   Int?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  project      Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy    User          @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  assignee     User?         @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  comments     Comment[]
+  attachments  Attachment[]
   activityLogs ActivityLog[]
 
   @@index([projectId, status])
   @@index([assigneeId])
   @@index([createdAt])
+  @@index([projectId, createdAt])
+  @@index([projectId, priority])
+  @@index([projectId, dueDate])
 }
 
 model Comment {
@@ -123,7 +149,7 @@ model Comment {
   task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
   author    User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
 
-  @@index([taskId])
+  @@index([taskId, createdAt])
 }
 
 model Attachment {
@@ -139,7 +165,7 @@ model Attachment {
   task         Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
   uploadedBy   User     @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
 
-  @@index([taskId])
+  @@index([taskId, createdAt])
 }
 
 model ActivityLog {
@@ -221,4 +247,33 @@ model SecurityLog {
   user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt])
+}
+
+model Notification {
+  id        Int                  @id @default(autoincrement())
+  userId    Int
+  projectId Int?
+  type      NotificationType
+  priority  NotificationPriority @default(NORMAL)
+  title     String               @db.VarChar(160)
+  message   String               @db.VarChar(500)
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime             @default(now())
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project   Project?             @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([userId, readAt, createdAt])
+  @@index([projectId, createdAt])
+}
+
+model RealtimeEvent {
+  id        BigInt   @id @default(autoincrement())
+  room      String   @db.VarChar(120)
+  event     String   @db.VarChar(100)
+  payload   Json
+  createdAt DateTime @default(now())
+
+  @@index([room, id])
+  @@index([createdAt])
 }

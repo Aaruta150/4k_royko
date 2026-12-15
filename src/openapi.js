@@ -1,63 +1,18 @@
-
-const id = [
-  {
-    in: 'path',
-    name: 'id',
-    required: true,
-    schema: { type: 'integer', minimum: 1 }
-  }
-];
-
+const id = [{ in: 'path', name: 'id', required: true, schema: { type: 'integer' } }];
 const bearer = [{ bearerAuth: [] }];
-
-const body = schema => ({
-  required: true,
-  content: {
-    'application/json': { schema }
-  }
-});
-
-const jsonResponse = (description, schema = { type: 'object' }) => ({
-  description,
-  content: {
-    'application/json': { schema }
-  }
-});
-
-const responseRef = name => ({
-  $ref: `#/components/responses/${name}`
-});
-
-const standardErrors = {
-  400: responseRef('BadRequest'),
-  401: responseRef('Unauthorized'),
-  403: responseRef('Forbidden'),
-  404: responseRef('NotFound'),
-  429: responseRef('RateLimited'),
-  500: responseRef('ServerError')
-};
-
-const withErrors = responses => ({
-  ...standardErrors,
-  ...responses
-});
+const body = schema => ({ required: true, content: { 'application/json': { schema } } });
+const ok = description => ({ description });
 
 const openapi = {
   openapi: '3.0.3',
-
   info: {
     title: 'TaskFlow API',
     version: '2.0.0',
-    description: 'REST API для управління проєктами, завданнями, користувачами, файлами та сесіями.'
+    description: 'REST API для управління проєктами, завданнями, користувачами, файлами, сповіщеннями та сесіями'
   },
-
   servers: [
-    {
-      url: 'http://localhost:3000',
-      description: 'Локальний сервер'
-    }
+    { url: 'http://localhost:3000', description: 'Локальний сервер' }
   ],
-
   components: {
     securitySchemes: {
       bearerAuth: {
@@ -66,18 +21,40 @@ const openapi = {
         bearerFormat: 'JWT'
       }
     },
-
     responses: {
-      BadRequest: jsonResponse('Некоректні дані запиту або файл не пройшов перевірку', { $ref: '#/components/schemas/Error' }),
-      Unauthorized: jsonResponse('Відсутній, недійсний або прострочений токен', { $ref: '#/components/schemas/Error' }),
-      Forbidden: jsonResponse('Недостатньо прав або відсутній доступ до ресурсу', { $ref: '#/components/schemas/Error' }),
-      NotFound: jsonResponse('Маршрут або ресурс не знайдено', { $ref: '#/components/schemas/Error' }),
-      Conflict: jsonResponse('Конфлікт унікальних даних', { $ref: '#/components/schemas/Error' }),
-      TooLarge: jsonResponse('Перевищено допустимий розмір файлу', { $ref: '#/components/schemas/Error' }),
-      RateLimited: jsonResponse('Перевищено ліміт частоти запитів', { $ref: '#/components/schemas/Error' }),
-      ServerError: jsonResponse('Внутрішня помилка сервера', { $ref: '#/components/schemas/Error' })
+      BadRequest: {
+        description: 'Некоректні дані запиту або файл не пройшов перевірку',
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } }
+      },
+      Unauthorized: {
+        description: 'Відсутній, недійсний або прострочений токен',
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } }
+      },
+      Forbidden: {
+        description: 'Користувач не має потрібної ролі, дозволу або доступу до ресурсу',
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } }
+      },
+      NotFound: {
+        description: 'Маршрут або ресурс не знайдено',
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } }
+      },
+      Conflict: {
+        description: 'Конфлікт унікальних даних',
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } }
+      },
+      TooLarge: {
+        description: 'Перевищено допустимий розмір файлу',
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } }
+      },
+      RateLimited: {
+        description: 'Перевищено ліміт частоти запитів',
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } }
+      },
+      ServerError: {
+        description: 'Внутрішня помилка сервера',
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } }
+      }
     },
-
     schemas: {
       Error: {
         type: 'object',
@@ -86,7 +63,6 @@ const openapi = {
           code: { type: 'string' }
         }
       },
-
       Tokens: {
         type: 'object',
         properties: {
@@ -94,209 +70,24 @@ const openapi = {
           refreshToken: { type: 'string' }
         }
       },
-
       Register: {
         type: 'object',
         required: ['name', 'email', 'password'],
         properties: {
-          name: { type: 'string', minLength: 2, maxLength: 100 },
+          name: { type: 'string', minLength: 2 },
           email: { type: 'string', format: 'email' },
-          password: { type: 'string', minLength: 8, maxLength: 128 }
+          password: { type: 'string', minLength: 8 }
         }
       },
-
       Login: {
         type: 'object',
         required: ['email', 'password'],
         properties: {
           email: { type: 'string', format: 'email' },
-          password: { type: 'string', minLength: 1 },
+          password: { type: 'string' },
           twoFactorCode: { type: 'string' }
         }
       },
-
-      Project: {
-        type: 'object',
-        required: ['name'],
-        properties: {
-          name: { type: 'string', minLength: 2, maxLength: 120 },
-          description: { type: 'string', maxLength: 3000, nullable: true },
-          status: {
-            type: 'string',
-            enum: ['ACTIVE', 'COMPLETED', 'ARCHIVED']
-          }
-        }
-      },
-
-      ProjectUpdate: {
-        type: 'object',
-        minProperties: 1,
-        properties: {
-          name: { type: 'string', minLength: 2, maxLength: 120 },
-          description: { type: 'string', maxLength: 3000, nullable: true },
-          status: {
-            type: 'string',
-            enum: ['ACTIVE', 'COMPLETED', 'ARCHIVED']
-          }
-        }
-      },
-
-      Task: {
-        type: 'object',
-        required: ['title', 'projectId'],
-        properties: {
-          title: { type: 'string', minLength: 2, maxLength: 160 },
-          description: { type: 'string', maxLength: 5000, nullable: true },
-          status: {
-            type: 'string',
-            enum: ['TODO', 'IN_PROGRESS', 'REVIEW', 'DONE']
-          },
-          priority: {
-            type: 'string',
-            enum: ['LOW', 'MEDIUM', 'HIGH', 'URGENT']
-          },
-          dueDate: { type: 'string', format: 'date-time', nullable: true },
-          projectId: { type: 'integer', minimum: 1 },
-          assigneeId: { type: 'integer', minimum: 1, nullable: true }
-        }
-      },
-
-      TaskUpdate: {
-        type: 'object',
-        minProperties: 1,
-        properties: {
-          title: { type: 'string', minLength: 2, maxLength: 160 },
-          description: { type: 'string', maxLength: 5000, nullable: true },
-          status: {
-            type: 'string',
-            enum: ['TODO', 'IN_PROGRESS', 'REVIEW', 'DONE']
-          },
-          priority: {
-            type: 'string',
-            enum: ['LOW', 'MEDIUM', 'HIGH', 'URGENT']
-          },
-          dueDate: { type: 'string', format: 'date-time', nullable: true },
-          assigneeId: { type: 'integer', minimum: 1, nullable: true }
-        }
-      },
-
-      Comment: {
-        type: 'object',
-        required: ['content'],
-        properties: {
-          content: { type: 'string', minLength: 1, maxLength: 2000 }
-        }
-      },
-
-      Member: {
-        type: 'object',
-        required: ['userId'],
-        properties: {
-          userId: { type: 'integer', minimum: 1 },
-          role: { type: 'string', enum: ['MANAGER', 'MEMBER'] }
-        }
-      },
-
-      UserUpdate: {
-        type: 'object',
-        minProperties: 1,
-        properties: {
-          name: { type: 'string', minLength: 2, maxLength: 100 },
-          email: { type: 'string', format: 'email' }
-        }
-      },
-
-      Role: {
-        type: 'object',
-        required: ['role'],
-        properties: {
-          role: {
-            type: 'string',
-            enum: ['ADMIN', 'MODERATOR', 'USER']
-          }
-        }
-      },
-
-      Permissions: {
-        type: 'object',
-        required: ['permissions'],
-        properties: {
-          permissions: {
-            type: 'array',
-            maxItems: 50,
-            items: { type: 'string', minLength: 1 }
-          }
-        }
-      },
-
-      Refresh: {
-        type: 'object',
-        required: ['refreshToken'],
-        properties: {
-          refreshToken: { type: 'string', minLength: 20 }
-        }
-      },
-
-      PasswordChange: {
-        type: 'object',
-        required: ['currentPassword', 'newPassword'],
-        properties: {
-          currentPassword: { type: 'string', minLength: 1 },
-          newPassword: { type: 'string', minLength: 8, maxLength: 128 }
-        }
-      },
-
-      PasswordResetRequest: {
-        type: 'object',
-        required: ['email'],
-        properties: {
-          email: { type: 'string', format: 'email' }
-        }
-      },
-
-      PasswordReset: {
-        type: 'object',
-        required: ['token', 'password'],
-        properties: {
-          token: { type: 'string', minLength: 20 },
-          password: { type: 'string', minLength: 8, maxLength: 128 }
-        }
-      },
-
-      TwoFactorCode: {
-        type: 'object',
-        required: ['code'],
-        properties: {
-          code: { type: 'string', minLength: 6, maxLength: 6 }
-        }
-      },
-
-      TwoFactorChallenge: {
-        type: 'object',
-        required: ['challengeToken', 'code'],
-        properties: {
-          challengeToken: { type: 'string', minLength: 20 },
-          code: { type: 'string', minLength: 6, maxLength: 6 }
-        }
-      },
-
-      TwoFactorDisable: {
-        type: 'object',
-        required: ['password', 'code'],
-        properties: {
-          password: { type: 'string', minLength: 1 },
-          code: { type: 'string', minLength: 6, maxLength: 6 }
-        }
-      },
-
-      GoogleOAuth: {
-        type: 'object',
-        required: ['idToken'],
-        properties: {
-          idToken: { type: 'string', minLength: 20 }
-        }
-      },
-
       Pagination: {
         type: 'object',
         properties: {
@@ -305,520 +96,496 @@ const openapi = {
           total: { type: 'integer' },
           totalPages: { type: 'integer' }
         }
+      },
+      Notification: {
+        type: 'object',
+        properties: {
+          id: { type: 'integer' },
+          userId: { type: 'integer' },
+          projectId: { type: 'integer', nullable: true },
+          type: {
+            type: 'string',
+            enum: [
+              'PROJECT_UPDATED',
+              'MEMBER_ADDED',
+              'MEMBER_REMOVED',
+              'TASK_CREATED',
+              'TASK_ASSIGNED',
+              'TASK_UPDATED',
+              'COMMENT_ADDED',
+              'ATTACHMENT_UPLOADED'
+            ]
+          },
+          priority: {
+            type: 'string',
+            enum: ['LOW', 'NORMAL', 'HIGH', 'URGENT']
+          },
+          title: { type: 'string' },
+          message: { type: 'string' },
+          data: {
+            type: 'object',
+            nullable: true,
+            additionalProperties: true
+          },
+          readAt: {
+            type: 'string',
+            format: 'date-time',
+            nullable: true
+          },
+          createdAt: {
+            type: 'string',
+            format: 'date-time'
+          }
+        }
       }
     }
   },
-
   paths: {
     '/health': {
       get: {
         tags: ['System'],
         summary: 'Перевірка доступності сервера',
-        responses: {
-          200: { description: 'Сервер працює' }
-        }
+        responses: { 200: ok('Сервер працює') }
       }
     },
-
     '/api/docs.json': {
       get: {
         tags: ['System'],
-        summary: 'Отримати OpenAPI специфікацію',
-        responses: {
-          200: { description: 'Документ OpenAPI' }
-        }
+        summary: 'OpenAPI специфікація',
+        responses: { 200: ok('Документ OpenAPI') }
       }
     },
-
     '/api/auth/register': {
       post: {
         tags: ['Authentication'],
-        summary: 'Реєстрація користувача',
+        summary: 'Реєстрація користувача з хешуванням Argon2id',
         requestBody: body({ $ref: '#/components/schemas/Register' }),
-        responses: withErrors({
-          201: jsonResponse('Користувача створено та видано токени', { $ref: '#/components/schemas/Tokens' }),
-          409: responseRef('Conflict')
-        })
+        responses: {
+          201: ok('Користувача створено та видано токени'),
+          400: ok('Помилка валідації'),
+          409: ok('Email вже використовується')
+        }
       }
     },
-
     '/api/auth/login': {
       post: {
         tags: ['Authentication'],
-        summary: 'Вхід за email і паролем',
+        summary: 'Вхід за email і паролем, за потреби з кодом 2FA',
         requestBody: body({ $ref: '#/components/schemas/Login' }),
-        responses: withErrors({
-          200: jsonResponse('Успішний вхід або запит коду 2FA'),
-          401: responseRef('Unauthorized')
-        })
+        responses: {
+          200: ok('Успішний вхід або запит коду 2FA'),
+          401: ok('Невірні облікові дані')
+        }
       }
     },
-
     '/api/auth/refresh': {
       post: {
         tags: ['Authentication'],
         summary: 'Ротація refresh-токена',
-        requestBody: body({ $ref: '#/components/schemas/Refresh' }),
-        responses: withErrors({
-          200: jsonResponse('Видано нову пару токенів', { $ref: '#/components/schemas/Tokens' })
-        })
+        requestBody: body({
+          type: 'object',
+          required: ['refreshToken'],
+          properties: { refreshToken: { type: 'string' } }
+        }),
+        responses: {
+          200: ok('Видано нову пару токенів'),
+          401: ok('Недійсний або відкликаний токен')
+        }
       }
     },
-
     '/api/auth/logout': {
       post: {
         tags: ['Authentication'],
         summary: 'Відкликання refresh-токена',
-        requestBody: body({ $ref: '#/components/schemas/Refresh' }),
-        responses: withErrors({
-          200: jsonResponse('Сесію завершено'),
-          204: { description: 'Сесію завершено' }
-        })
+        requestBody: body({
+          type: 'object',
+          properties: { refreshToken: { type: 'string' } }
+        }),
+        responses: { 204: ok('Сесію завершено') }
       }
     },
-
     '/api/auth/me': {
       get: {
         tags: ['Authentication'],
-        summary: 'Отримати профіль поточного користувача',
+        summary: 'Поточний користувач',
         security: bearer,
-        responses: withErrors({
-          200: jsonResponse('Профіль користувача')
-        })
+        responses: {
+          200: ok('Профіль користувача'),
+          401: ok('Необхідна автентифікація')
+        }
       }
     },
-
     '/api/auth/password': {
       patch: {
         tags: ['Authentication'],
         summary: 'Зміна пароля',
         security: bearer,
-        requestBody: body({ $ref: '#/components/schemas/PasswordChange' }),
-        responses: withErrors({
-          200: jsonResponse('Пароль змінено')
-        })
+        requestBody: body({
+          type: 'object',
+          required: ['currentPassword', 'newPassword'],
+          properties: {
+            currentPassword: { type: 'string' },
+            newPassword: { type: 'string', minLength: 8 }
+          }
+        }),
+        responses: {
+          200: ok('Пароль змінено'),
+          400: ok('Неправильний поточний пароль')
+        }
       }
     },
-
     '/api/auth/password/forgot': {
       post: {
         tags: ['Authentication'],
-        summary: 'Запит відновлення пароля',
-        requestBody: body({ $ref: '#/components/schemas/PasswordResetRequest' }),
-        responses: withErrors({
-          200: jsonResponse('Інструкцію з відновлення надіслано'),
-          503: jsonResponse('Email-сервіс не налаштовано')
-        })
+        summary: 'Запит відновлення пароля через email',
+        requestBody: body({
+          type: 'object',
+          required: ['email'],
+          properties: { email: { type: 'string', format: 'email' } }
+        }),
+        responses: {
+          200: ok('Інструкцію надіслано'),
+          503: ok('Email-сервіс не налаштовано')
+        }
       }
     },
-
     '/api/auth/password/reset': {
       post: {
         tags: ['Authentication'],
-        summary: 'Встановлення нового пароля',
-        requestBody: body({ $ref: '#/components/schemas/PasswordReset' }),
-        responses: withErrors({
-          200: jsonResponse('Пароль змінено')
-        })
+        summary: 'Встановлення нового пароля за одноразовим токеном',
+        requestBody: body({
+          type: 'object',
+          required: ['token', 'password'],
+          properties: {
+            token: { type: 'string' },
+            password: { type: 'string', minLength: 8 }
+          }
+        }),
+        responses: {
+          200: ok('Пароль змінено'),
+          400: ok('Токен недійсний або прострочений')
+        }
       }
     },
-
     '/api/auth/2fa/setup': {
       post: {
         tags: ['Authentication'],
         summary: 'Створення TOTP-секрету та QR-коду',
         security: bearer,
-        responses: withErrors({
-          200: jsonResponse('Секрет і QR-код для застосунку автентифікації')
-        })
+        responses: {
+          200: ok('Секрет і QR-код для застосунку автентифікації')
+        }
       }
     },
-
     '/api/auth/2fa/challenge': {
       post: {
         tags: ['Authentication'],
         summary: 'Завершення входу кодом 2FA',
-        requestBody: body({ $ref: '#/components/schemas/TwoFactorChallenge' }),
-        responses: withErrors({
-          200: jsonResponse('Автентифікацію завершено')
-        })
+        requestBody: body({
+          type: 'object',
+          required: ['challengeToken', 'code'],
+          properties: {
+            challengeToken: { type: 'string' },
+            code: { type: 'string', minLength: 6, maxLength: 6 }
+          }
+        }),
+        responses: {
+          200: ok('Автентифікацію завершено'),
+          401: ok('Challenge недійсний або код неправильний')
+        }
       }
     },
-
     '/api/auth/2fa/verify': {
       post: {
         tags: ['Authentication'],
         summary: 'Підтвердження та увімкнення 2FA',
         security: bearer,
-        requestBody: body({ $ref: '#/components/schemas/TwoFactorCode' }),
-        responses: withErrors({
-          200: jsonResponse('2FA увімкнено')
-        })
+        requestBody: body({
+          type: 'object',
+          required: ['code'],
+          properties: { code: { type: 'string', minLength: 6, maxLength: 6 } }
+        }),
+        responses: {
+          200: ok('2FA увімкнено'),
+          400: ok('Неправильний код')
+        }
       }
     },
-
     '/api/auth/2fa/disable': {
       post: {
         tags: ['Authentication'],
         summary: 'Вимкнення 2FA',
         security: bearer,
-        requestBody: body({ $ref: '#/components/schemas/TwoFactorDisable' }),
-        responses: withErrors({
-          200: jsonResponse('2FA вимкнено')
-        })
+        requestBody: body({
+          type: 'object',
+          required: ['password', 'code'],
+          properties: {
+            password: { type: 'string' },
+            code: { type: 'string' }
+          }
+        }),
+        responses: {
+          200: ok('2FA вимкнено'),
+          400: ok('Не вдалося підтвердити особу')
+        }
       }
     },
-
     '/api/auth/oauth/google': {
       post: {
         tags: ['Authentication'],
         summary: 'Вхід через Google OAuth 2.0 ID token',
-        requestBody: body({ $ref: '#/components/schemas/GoogleOAuth' }),
-        responses: withErrors({
-          200: jsonResponse('Успішний вхід'),
-          503: jsonResponse('OAuth не налаштовано')
-        })
+        requestBody: body({
+          type: 'object',
+          required: ['idToken'],
+          properties: { idToken: { type: 'string' } }
+        }),
+        responses: {
+          200: ok('Успішний вхід'),
+          401: ok('Google ID token недійсний'),
+          503: ok('OAuth не налаштовано')
+        }
       }
     },
-
     '/api/users': {
       get: {
         tags: ['Users'],
         summary: 'Список користувачів із пошуком і пагінацією',
         security: bearer,
         parameters: [
-          { in: 'query', name: 'page', schema: { type: 'integer', minimum: 1, default: 1 } },
-          { in: 'query', name: 'limit', schema: { type: 'integer', minimum: 1, maximum: 100, default: 10 } },
-          { in: 'query', name: 'search', schema: { type: 'string' } },
-          { in: 'query', name: 'role', schema: { type: 'string', enum: ['USER', 'MODERATOR', 'ADMIN'] } }
+          { in: 'query', name: 'page', schema: { type: 'integer', default: 1 } },
+          { in: 'query', name: 'limit', schema: { type: 'integer', default: 10, maximum: 100 } },
+          { in: 'query', name: 'search', schema: { type: 'string' } }
         ],
-        responses: withErrors({
-          200: jsonResponse('Список користувачів і метадані пагінації')
-        })
+        responses: {
+          200: ok('Список користувачів і метадані пагінації')
+        }
       }
     },
-
     '/api/users/{id}': {
       get: {
         tags: ['Users'],
         summary: 'Отримати користувача',
         security: bearer,
         parameters: id,
-        responses: withErrors({
-          200: jsonResponse('Дані користувача')
-        })
+        responses: {
+          200: ok('Користувач'),
+          404: ok('Не знайдено')
+        }
       },
-
       put: {
         tags: ['Users'],
-        summary: 'Оновити профіль користувача',
+        summary: 'Оновити профіль',
         security: bearer,
         parameters: id,
-        requestBody: body({ $ref: '#/components/schemas/UserUpdate' }),
-        responses: withErrors({
-          200: jsonResponse('Профіль оновлено')
-        })
+        responses: {
+          200: ok('Профіль оновлено'),
+          403: ok('Недостатньо прав')
+        }
       },
-
       delete: {
         tags: ['Users'],
         summary: 'Видалити користувача',
         security: bearer,
         parameters: id,
-        responses: withErrors({
-          200: jsonResponse('Користувача видалено')
-        })
+        responses: {
+          200: ok('Користувача видалено')
+        }
       }
     },
-
     '/api/users/{id}/role': {
       patch: {
         tags: ['Users'],
-        summary: 'Зміна ролі користувача адміністратором',
+        summary: 'Зміна ролі адміністратором',
         security: bearer,
         parameters: id,
-        requestBody: body({ $ref: '#/components/schemas/Role' }),
-        responses: withErrors({
-          200: jsonResponse('Роль змінено')
-        })
+        requestBody: body({
+          type: 'object',
+          required: ['role'],
+          properties: {
+            role: { type: 'string', enum: ['ADMIN', 'MODERATOR', 'USER'] }
+          }
+        }),
+        responses: {
+          200: ok('Роль змінено'),
+          403: ok('Недостатньо прав')
+        }
       }
     },
-
     '/api/users/{id}/permissions': {
       get: {
         tags: ['Users'],
-        summary: 'Отримати детальні дозволи користувача',
+        summary: 'Отримати детальні дозволи',
         security: bearer,
         parameters: id,
-        responses: withErrors({
-          200: jsonResponse('Дозволи користувача')
-        })
+        responses: {
+          200: ok('Дозволи користувача')
+        }
       },
-
       put: {
         tags: ['Users'],
-        summary: 'Призначити детальні дозволи користувачу',
+        summary: 'Призначити детальні дозволи',
         security: bearer,
         parameters: id,
-        requestBody: body({ $ref: '#/components/schemas/Permissions' }),
-        responses: withErrors({
-          200: jsonResponse('Дозволи оновлено')
-        })
+        requestBody: body({
+          type: 'object',
+          required: ['permissions'],
+          properties: {
+            permissions: { type: 'array', items: { type: 'string' } }
+          }
+        }),
+        responses: {
+          200: ok('Дозволи оновлено'),
+          403: ok('Недостатньо прав')
+        }
       }
     },
-
     '/api/projects': {
       get: {
         tags: ['Projects'],
         summary: 'Список проєктів із пошуком, фільтрацією та пагінацією',
         security: bearer,
         parameters: [
-          { in: 'query', name: 'page', schema: { type: 'integer', minimum: 1 } },
-          { in: 'query', name: 'limit', schema: { type: 'integer', minimum: 1, maximum: 100 } },
+          { in: 'query', name: 'page', schema: { type: 'integer' } },
+          { in: 'query', name: 'limit', schema: { type: 'integer', maximum: 100 } },
           { in: 'query', name: 'search', schema: { type: 'string' } },
           { in: 'query', name: 'status', schema: { type: 'string', enum: ['ACTIVE', 'COMPLETED', 'ARCHIVED'] } }
         ],
-        responses: withErrors({
-          200: jsonResponse('Список проєктів')
-        })
+        responses: {
+          200: ok('Список проєктів')
+        }
       },
-
       post: {
         tags: ['Projects'],
         summary: 'Створити проєкт',
         security: bearer,
-        requestBody: body({ $ref: '#/components/schemas/Project' }),
-        responses: withErrors({
-          201: jsonResponse('Проєкт створено')
-        })
+        responses: {
+          201: ok('Проєкт створено'),
+          400: ok('Помилка валідації')
+        }
       }
     },
-
     '/api/projects/{id}': {
       get: {
         tags: ['Projects'],
-        summary: 'Отримати деталі проєкту',
+        summary: 'Деталі проєкту',
         security: bearer,
         parameters: id,
-        responses: withErrors({
-          200: jsonResponse('Дані проєкту')
-        })
+        responses: {
+          200: ok('Проєкт'),
+          403: ok('Немає доступу')
+        }
       },
-
       put: {
         tags: ['Projects'],
-        summary: 'Частково оновити проєкт',
+        summary: 'Оновити проєкт',
         security: bearer,
         parameters: id,
-        requestBody: body({ $ref: '#/components/schemas/ProjectUpdate' }),
-        responses: withErrors({
-          200: jsonResponse('Проєкт оновлено')
-        })
+        responses: {
+          200: ok('Оновлено'),
+          403: ok('Недостатньо прав')
+        }
       },
-
       delete: {
         tags: ['Projects'],
         summary: 'Видалити проєкт',
         security: bearer,
         parameters: id,
-        responses: withErrors({
-          200: jsonResponse('Проєкт видалено')
-        })
+        responses: {
+          200: ok('Видалено')
+        }
       }
     },
-
-    '/api/projects/{id}/members': {
-      get: {
-        tags: ['Projects'],
-        summary: 'Отримати учасників проєкту',
-        security: bearer,
-        parameters: id,
-        responses: withErrors({
-          200: jsonResponse('Список учасників')
-        })
-      },
-
-      post: {
-        tags: ['Projects'],
-        summary: 'Додати учасника до проєкту',
-        security: bearer,
-        parameters: id,
-        requestBody: body({ $ref: '#/components/schemas/Member' }),
-        responses: withErrors({
-          201: jsonResponse('Учасника додано')
-        })
-      }
-    },
-
-    '/api/projects/{id}/members/{userId}': {
-      delete: {
-        tags: ['Projects'],
-        summary: 'Видалити учасника проєкту',
-        security: bearer,
-        parameters: [
-          ...id,
-          {
-            in: 'path',
-            name: 'userId',
-            required: true,
-            schema: { type: 'integer', minimum: 1 }
-          }
-        ],
-        responses: withErrors({
-          200: jsonResponse('Учасника видалено')
-        })
-      }
-    },
-
-    '/api/projects/{id}/activity': {
-      get: {
-        tags: ['Projects'],
-        summary: 'Журнал активності проєкту',
-        security: bearer,
-        parameters: id,
-        responses: withErrors({
-          200: jsonResponse('Події проєкту')
-        })
-      }
-    },
-
-    '/api/projects/{id}/statistics': {
-      get: {
-        tags: ['Projects'],
-        summary: 'Статистика проєкту',
-        security: bearer,
-        parameters: id,
-        responses: withErrors({
-          200: jsonResponse('Статистика проєкту')
-        })
-      }
-    },
-
     '/api/tasks': {
       get: {
         tags: ['Tasks'],
         summary: 'Пошук, фільтрація, сортування та пагінація завдань',
         security: bearer,
         parameters: [
-          { in: 'query', name: 'page', schema: { type: 'integer', minimum: 1 } },
-          { in: 'query', name: 'limit', schema: { type: 'integer', minimum: 1, maximum: 100 } },
+          { in: 'query', name: 'page', schema: { type: 'integer' } },
+          { in: 'query', name: 'limit', schema: { type: 'integer', maximum: 100 } },
           { in: 'query', name: 'search', schema: { type: 'string' } },
           { in: 'query', name: 'projectId', schema: { type: 'integer' } },
-          { in: 'query', name: 'status', schema: { type: 'string', enum: ['TODO', 'IN_PROGRESS', 'REVIEW', 'DONE'] } },
-          { in: 'query', name: 'priority', schema: { type: 'string', enum: ['LOW', 'MEDIUM', 'HIGH', 'URGENT'] } },
+          { in: 'query', name: 'status', schema: { type: 'string' } },
+          { in: 'query', name: 'priority', schema: { type: 'string' } },
           { in: 'query', name: 'assigneeId', schema: { type: 'integer' } },
           { in: 'query', name: 'sortBy', schema: { type: 'string' } },
           { in: 'query', name: 'order', schema: { type: 'string', enum: ['asc', 'desc'] } }
         ],
-        responses: withErrors({
-          200: jsonResponse('Список завдань і пагінація')
-        })
+        responses: {
+          200: ok('Завдання та пагінація')
+        }
       },
-
       post: {
         tags: ['Tasks'],
         summary: 'Створити завдання',
         security: bearer,
-        requestBody: body({ $ref: '#/components/schemas/Task' }),
-        responses: withErrors({
-          201: jsonResponse('Завдання створено')
-        })
+        responses: {
+          201: ok('Завдання створено')
+        }
       }
     },
-
     '/api/tasks/{id}': {
       get: {
         tags: ['Tasks'],
-        summary: 'Отримати деталі завдання',
+        summary: 'Деталі завдання',
         security: bearer,
         parameters: id,
-        responses: withErrors({
-          200: jsonResponse('Дані завдання')
-        })
+        responses: {
+          200: ok('Завдання')
+        }
       },
-
       put: {
         tags: ['Tasks'],
         summary: 'Оновити завдання',
         security: bearer,
         parameters: id,
-        requestBody: body({ $ref: '#/components/schemas/TaskUpdate' }),
-        responses: withErrors({
-          200: jsonResponse('Завдання оновлено')
-        })
+        responses: {
+          200: ok('Оновлено')
+        }
       },
-
       delete: {
         tags: ['Tasks'],
         summary: 'Видалити завдання',
         security: bearer,
         parameters: id,
-        responses: withErrors({
-          200: jsonResponse('Завдання видалено')
-        })
+        responses: {
+          200: ok('Видалено')
+        }
       }
     },
-
     '/api/tasks/{id}/comments': {
       get: {
         tags: ['Comments'],
         summary: 'Список коментарів із пагінацією',
         security: bearer,
         parameters: id,
-        responses: withErrors({
-          200: jsonResponse('Список коментарів')
-        })
+        responses: {
+          200: ok('Коментарі')
+        }
       },
-
       post: {
         tags: ['Comments'],
-        summary: 'Додати коментар до завдання',
+        summary: 'Додати коментар',
         security: bearer,
         parameters: id,
-        requestBody: body({ $ref: '#/components/schemas/Comment' }),
-        responses: withErrors({
-          201: jsonResponse('Коментар створено')
-        })
+        responses: {
+          201: ok('Коментар створено')
+        }
       }
     },
-
-    '/api/comments/{id}': {
-      put: {
-        tags: ['Comments'],
-        summary: 'Редагувати власний коментар',
-        security: bearer,
-        parameters: id,
-        requestBody: body({ $ref: '#/components/schemas/Comment' }),
-        responses: withErrors({
-          200: jsonResponse('Коментар оновлено')
-        })
-      },
-
-      delete: {
-        tags: ['Comments'],
-        summary: 'Видалити власний коментар',
-        security: bearer,
-        parameters: id,
-        responses: withErrors({
-          200: jsonResponse('Коментар видалено')
-        })
-      }
-    },
-
     '/api/tasks/{id}/attachments': {
       get: {
         tags: ['Attachments'],
-        summary: 'Список вкладень завдання',
+        summary: 'Список вкладень із пагінацією',
         security: bearer,
         parameters: id,
-        responses: withErrors({
-          200: jsonResponse('Список вкладень')
-        })
+        responses: {
+          200: ok('Вкладення')
+        }
       },
-
       post: {
         tags: ['Attachments'],
-        summary: 'Завантажити один файл',
+        summary: 'Завантажити один файл у полі file',
         security: bearer,
         parameters: id,
         requestBody: {
@@ -835,17 +602,16 @@ const openapi = {
             }
           }
         },
-        responses: withErrors({
-          201: jsonResponse('Файл завантажено'),
-          413: responseRef('TooLarge')
-        })
+        responses: {
+          201: ok('Файли завантажено'),
+          400: ok('Тип або розмір файлу не підтримується')
+        }
       }
     },
-
     '/api/tasks/{id}/attachments/batch': {
       post: {
         tags: ['Attachments'],
-        summary: 'Одночасно завантажити декілька файлів',
+        summary: 'Одночасне завантаження декількох файлів у полі files',
         security: bearer,
         parameters: id,
         requestBody: {
@@ -865,66 +631,188 @@ const openapi = {
             }
           }
         },
-        responses: withErrors({
-          201: jsonResponse('Файли завантажено'),
-          413: responseRef('TooLarge')
-        })
+        responses: {
+          201: ok('Файли завантажено'),
+          400: ok('Тип або розмір файлу не підтримується')
+        }
       }
     },
-
     '/api/attachments/{id}': {
       put: {
         tags: ['Attachments'],
-        summary: 'Замінити вкладення новим файлом',
+        summary: 'Оновити вкладення',
         security: bearer,
         parameters: id,
-        requestBody: {
-          required: true,
-          content: {
-            'multipart/form-data': {
-              schema: {
-                type: 'object',
-                required: ['file'],
-                properties: {
-                  file: { type: 'string', format: 'binary' }
-                }
-              }
-            }
-          }
-        },
-        responses: withErrors({
-          200: jsonResponse('Файл замінено'),
-          413: responseRef('TooLarge')
-        })
+        responses: {
+          200: ok('Файл замінено')
+        }
       },
-
       delete: {
         tags: ['Attachments'],
         summary: 'Видалити вкладення',
         security: bearer,
         parameters: id,
-        responses: withErrors({
-          200: jsonResponse('Файл видалено')
-        })
+        responses: {
+          200: ok('Файл видалено')
+        }
       }
     },
-
     '/api/attachments/{id}/download': {
       get: {
         tags: ['Attachments'],
         summary: 'Завантажити вкладення',
         security: bearer,
         parameters: id,
-        responses: withErrors({
+        responses: {
+          200: ok('Бінарний файл'),
+          404: ok('Не знайдено')
+        }
+      }
+    },
+    '/api/comments/{id}': {
+      put: {
+        tags: ['Comments'],
+        summary: 'Редагувати власний коментар',
+        security: bearer,
+        parameters: id,
+        responses: {
+          200: ok('Коментар оновлено'),
+          403: ok('Недостатньо прав'),
+          404: ok('Не знайдено')
+        }
+      },
+      delete: {
+        tags: ['Comments'],
+        summary: 'Видалити власний коментар',
+        security: bearer,
+        parameters: id,
+        responses: {
+          200: ok('Коментар видалено'),
+          403: ok('Недостатньо прав'),
+          404: ok('Не знайдено')
+        }
+      }
+    },
+    '/api/projects/{id}/members/{userId}': {
+      delete: {
+        tags: ['Projects'],
+        summary: 'Видалити учасника проєкту',
+        security: bearer,
+        parameters: [
+          ...id,
+          { in: 'path', name: 'userId', required: true, schema: { type: 'integer' } }
+        ],
+        responses: {
+          200: ok('Учасника видалено'),
+          403: ok('Недостатньо прав'),
+          404: ok('Не знайдено')
+        }
+      }
+    },
+    '/api/projects/{id}/members': {
+      get: {
+        tags: ['Projects'],
+        summary: 'Учасники проєкту',
+        security: bearer,
+        parameters: id,
+        responses: {
+          200: ok('Учасники')
+        }
+      },
+      post: {
+        tags: ['Projects'],
+        summary: 'Додати учасника',
+        security: bearer,
+        parameters: id,
+        responses: {
+          201: ok('Учасника додано')
+        }
+      }
+    },
+    '/api/projects/{id}/activity': {
+      get: {
+        tags: ['Projects'],
+        summary: 'Журнал активності проєкту',
+        security: bearer,
+        parameters: id,
+        responses: {
+          200: ok('Події')
+        }
+      }
+    },
+    '/api/projects/{id}/statistics': {
+      get: {
+        tags: ['Projects'],
+        summary: 'Статистика проєкту',
+        security: bearer,
+        parameters: id,
+        responses: {
+          200: ok('Статистика')
+        }
+      }
+    },
+    '/api/notifications': {
+      get: {
+        tags: ['Notifications'],
+        summary: 'Отримати власні сповіщення з пагінацією',
+        security: bearer,
+        parameters: [
+          {
+            in: 'query',
+            name: 'page',
+            schema: { type: 'integer', minimum: 1, default: 1 }
+          },
+          {
+            in: 'query',
+            name: 'limit',
+            schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 }
+          }
+        ],
+        responses: {
           200: {
-            description: 'Бінарний файл',
+            description: 'Список сповіщень і кількість непрочитаних',
             content: {
-              'application/octet-stream': {
-                schema: { type: 'string', format: 'binary' }
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    notifications: {
+                      type: 'array',
+                      items: { $ref: '#/components/schemas/Notification' }
+                    },
+                    unreadCount: { type: 'integer' },
+                    pagination: { $ref: '#/components/schemas/Pagination' }
+                  }
+                }
               }
             }
-          }
-        })
+          },
+          401: ok('Необхідна авторизація')
+        }
+      }
+    },
+    '/api/notifications/{id}/read': {
+      patch: {
+        tags: ['Notifications'],
+        summary: 'Позначити сповіщення прочитаним',
+        security: bearer,
+        parameters: id,
+        responses: {
+          200: ok('Сповіщення позначено як прочитане'),
+          401: ok('Необхідна авторизація'),
+          404: ok('Сповіщення не знайдено')
+        }
+      }
+    },
+    '/api/notifications/read-all': {
+      patch: {
+        tags: ['Notifications'],
+        summary: 'Позначити всі сповіщення прочитаними',
+        security: bearer,
+        responses: {
+          200: ok('Усі сповіщення позначено як прочитані'),
+          401: ok('Необхідна авторизація')
+        }
       }
     }
   }
